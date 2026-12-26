@@ -37,7 +37,9 @@ Record the base and head SHAs. Follow the repository's review and readiness rule
 - **Translations.** Check the affected catalog's rules, locale configuration and parity tests. Match the source keys and placeholders in every required full locale. For declared variants, verify inherited values and keep only overrides. A runtime fallback alone never excuses a missing translation. Check removed keys for stale uses and overrides.
 - **Size:** above about 500 changed lines or 15 files, without tests, locales and generated code, split the work into stacked PRs. Keep one PR when a split wouldn't make review easier, and say why under `Tradeoffs`.
 
-Unless an independent review already covered these points, get a fresh reviewer. Give a read-only subagent both SHAs, the diff, the ticket and this list, without the author's reasoning. Ask for `file:line`, the quoted line and the concrete fix for each finding. If no separate review has looked for bugs, ask for those too. If you can't start one, review the diff yourself against this list, go on, and say in the PR's `Verification` that no independent review ran. Stop only when the repository itself requires an independent review.
+Get a fresh reviewer, unless a written independent review of the same base and head SHAs shows a result for every point above. A bare "no findings" doesn't count. Give a read-only subagent both SHAs, the diff, the ticket and this list, without the author's reasoning. Ask for `file:line`, the quoted line and the concrete fix for each finding. If no separate review has looked for bugs, ask for those too. If you can't start one, review the diff yourself against this list, go on, and say in the PR's `Verification` that no independent review ran. Stop only when the repository itself requires an independent review.
+
+**Stacked PRs:** before fixing a finding, check whether a PR higher in the stack already fixes it. If this PR is broken without that fix, bring the fix down. Don't update the other branches unless asked. Report which ones now need it.
 
 Validate each finding against the requirements and fix the confirmed ones. Then commit, and match the recheck to the fix:
 
@@ -70,7 +72,7 @@ Describe the net change against the base. A "previously" or "no longer" must ref
 Recheck the live base and head SHAs.
 
 - **The head moved:** find out who moved it, and repeat step 3 for the new commits.
-- **Only the base moved:** go on, unless its new commits conflict with this change, touch the same files, or change something this change depends on. In those cases, update the branch and repeat the affected checks. Don't repeat anything for unrelated commits.
+- **Only the base moved:** go on, unless its new commits conflict with this change or affect its behavior or checks. In those cases, update the branch and repeat the affected checks. Touching the same file is not enough on its own. If only the rules this PR must follow changed, recheck against them without updating the branch. Don't repeat anything for unrelated commits.
 
 1. If the branch already has an open PR, update its text if it is out of date. Keep its draft or ready state and every bot `<!-- ... -->` block.
 2. Otherwise write the body to a file outside the working tree and run `gh pr create --base <base> --title <title> --body-file <file>`. Open it ready only when the repository's readiness rules are met. Add `--draft` when requested or required.
