@@ -28,18 +28,25 @@ Name a new branch `<TICKET-ID>-<short-summary>`, or `<short-summary>` without a 
 
 ## 3. Check the final diff
 
-Check the exact commits the PR will contain. A check that already ran on this same diff counts, so don't repeat it.
+Record the base and head SHAs. Follow the repository's review and readiness rules first, including any required reviewers and clean rounds. Reuse checks and reviews only for the same revisions and scope.
 
 - **Repository checks:** the project's typecheck, lint and tests for the touched code pass.
 - **Conventions:** go through the root and nested `AGENTS.md` and `CLAUDE.md` rule by rule, and the project's skills for the touched areas.
 - **Ticket:** every requirement has a change that implements it, and nothing extra came along.
 - **User-facing screens:** loading, empty and error are separate states, failed actions reach the user, and wording matches nearby screens.
-- **Translations:** each added or removed key is mirrored in every locale, and no removed key is still used.
+- **Translations.** Check the affected catalog's rules, locale configuration and parity tests. Match the source keys and placeholders in every required full locale. For declared variants, verify inherited values and keep only overrides. A runtime fallback alone never excuses a missing translation. Check removed keys for stale uses and overrides.
 - **Size:** above about 500 changed lines or 15 files, without tests, locales and generated code, split the work into stacked PRs. Keep one PR when a split wouldn't make review easier, and say why under `Tradeoffs`.
 
-Then get one fresh pair of eyes, unless someone other than the author has already checked these points. Give a read-only subagent the diff, the ticket and this list, without the author's reasoning. Ask for `file:line`, the quoted line and the concrete fix for each finding. If no separate review has looked for bugs, ask for those too. Without subagents, do the pass yourself and say so in your report.
+Unless an independent review already covered these points, get a fresh reviewer. Give a read-only subagent both SHAs, the diff, the ticket and this list, without the author's reasoning. Ask for `file:line`, the quoted line and the concrete fix for each finding. If no separate review has looked for bugs, ask for those too. If you can't start one, review the diff yourself against this list, go on, and say in the PR's `Verification` that no independent review ran. Stop only when the repository itself requires an independent review.
 
-Fix what is right and drop what contradicts the ticket or a convention. Recheck only what the fixes touched, then push them.
+Validate each finding against the requirements and fix the confirmed ones. Then commit, and match the recheck to the fix:
+
+- **Logic or behavior changed:** recheck the affected workflow end to end, including callers and adjacent cases. Get a fresh review of the fix, and restart any clean-round count the repository requires.
+- **Anything else,** such as wording, comments, formatting or a rename: rerun the repository checks. The earlier review still counts, unless the repository says otherwise.
+
+Push the verified commits. If a check fails or a review the repository requires is missing, don't open the PR. Report the gap, or open a draft if the project or user allows one.
+
+For every visible UI change, prepare the UI artifact from step 6 before opening or updating the PR.
 
 ## 4. Write the title and description
 
@@ -60,8 +67,35 @@ Describe the net change against the base. A "previously" or "no longer" must ref
 
 ## 5. Open it
 
-1. If the branch already has an open PR, update its text if it is out of date. Keep its draft or ready state and every bot `<!-- ... -->` block.
-2. Otherwise write the body to a file outside the working tree and run `gh pr create --base <base> --title <title> --body-file <file>`. Open it ready for review. Add `--draft` only when the user or project asks for a draft.
-3. Read the PR back and check that its base and head SHA are the ones you checked.
+Recheck the live base and head SHAs.
 
-Return the URL, what the review changed, and anything still unverified. Don't start watching or merge the PR.
+- **The head moved:** find out who moved it, and repeat step 3 for the new commits.
+- **Only the base moved:** go on, unless its new commits conflict with this change, touch the same files, or change something this change depends on. In those cases, update the branch and repeat the affected checks. Don't repeat anything for unrelated commits.
+
+1. If the branch already has an open PR, update its text if it is out of date. Keep its draft or ready state and every bot `<!-- ... -->` block.
+2. Otherwise write the body to a file outside the working tree and run `gh pr create --base <base> --title <title> --body-file <file>`. Open it ready only when the repository's readiness rules are met. Add `--draft` when requested or required.
+3. Read the PR back and check that its base branch and head SHA are the ones you checked.
+
+## 6. Publish a UI artifact
+
+For every change a user can see on screen, choose one format based on what the reviewer needs to verify. Prepare it outside the working tree. Show the PR's merge base and reviewed head with matching synthetic data, viewport, locale, theme and user state. Label Before and After and record both revisions. For a new or removed screen, show the corresponding entry point on the missing side.
+
+**Interactive HTML.** Choose this when trying the change helps a reviewer judge it, such as switching filters, triggering validation or stepping through a flow. Build a self-contained demo with local data and no external requests or real side effects. Include a short action to try. Check the interaction against the actual UI on both revisions. Label simulated behavior. If the demo cannot faithfully show the change, use screenshots.
+
+```bash
+gh pr-artifact publish "$PR_URL" --commit "$HEAD_SHA" 'preview.html#UI preview'
+```
+
+**Screenshots.** Use these when a side-by-side comparison answers the question, such as copy, spacing or styling. Capture each affected screen in the running app. Reference each PNG by filename in a Markdown report and repeat `--attach` for every image.
+
+```bash
+gh pr-artifact publish "$PR_URL" --commit "$HEAD_SHA" --name "UI screenshots" --body-file report.md --attach before.png --attach after.png
+```
+
+If `gh pr-artifact` is missing or fails, don't install it or hold the PR. Keep the files, give the user their paths, and say in the report that the artifact wasn't published.
+
+Inspect the files for private data. Once the PR exists, run only the chosen command with its full verified head SHA. Refresh the same artifact by name on later pushes. When switching formats, use the other name because the artifact type is fixed.
+
+Check the published commit with `gh pr-artifact view` and confirm the PR still has that head. In the PR's Artifacts tab, try the interaction or inspect every image. If the published HTML fails, publish and verify screenshots instead. Report any verification gap. A CI upload or PR comment does not satisfy this step.
+
+Return the PR URL, the artifact link when applicable, what the review changed, and anything still unverified. Don't start watching or merge the PR.
