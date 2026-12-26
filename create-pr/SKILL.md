@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: Open a pull request for finished work, with the right base, ticket, title and description. Use when the user asks to create or open a PR, or when another workflow reaches its step for opening one.
+description: Open a pull request for finished work, or bring an open one up to date after new commits, with the right base, ticket, title and description. Use when the user asks to create, open or update a PR, when another workflow reaches its step for opening one, or when new work lands on a branch that already has an open PR.
 user-invocable: true
 allowed-tools:
   - Bash
@@ -10,7 +10,7 @@ allowed-tools:
   - Agent
 ---
 
-Publish finished work as a pull request and return its URL. This skill covers the PR itself. Design, implementation, bug hunting, watching and merging belong to the workflow that called it.
+Publish finished work as a pull request, or bring its open pull request up to date, and return the URL. On an open PR, run every step against its whole diff, not only the new commits. This skill covers the PR itself. Design, implementation, bug hunting, watching and merging belong to the workflow that called it.
 
 Run without asking. If the base can't be resolved or a check below fails and you can't fix it, report why and don't open the PR.
 
